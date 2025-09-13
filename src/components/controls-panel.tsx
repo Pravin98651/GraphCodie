@@ -1,6 +1,6 @@
 "use client";
 
-import { MousePointer, Plus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2 } from 'lucide-react';
+import { MousePointer, Plus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
@@ -9,6 +9,7 @@ import type { Node, VisualizationStep } from '@/types/graph';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Slider } from './ui/slider';
 import { OutputPanel } from './output-panel';
+import React from 'react';
 
 interface ControlsPanelProps {
   tool: 'select' | 'addNode' | 'addEdge';
@@ -25,15 +26,32 @@ interface ControlsPanelProps {
   onControl: (action: 'play' | 'pause' | 'next' | 'reset') => void;
   clearGraph: () => void;
   visualizationOutput: any;
+  onImageUpload: (file: File) => void;
+  isGeneratingFromImage: boolean;
 }
 
 export function ControlsPanel({
   tool, setTool, algorithm, setAlgorithm, nodes, startNodeId, setStartNodeId,
   endNodeId, setEndNodeId,
-  onVisualize, visualization, onControl, clearGraph, visualizationOutput
+  onVisualize, visualization, onControl, clearGraph, visualizationOutput,
+  onImageUpload, isGeneratingFromImage
 }: ControlsPanelProps) {
   
   const currentStepDescription = visualization ? visualization.steps[visualization.currentStep]?.description : 'Ready to visualize.';
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleImageImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      onImageUpload(file);
+    }
+    // Reset file input to allow uploading the same file again
+    event.target.value = '';
+  };
   
   return (
     <TooltipProvider>
@@ -153,8 +171,8 @@ export function ControlsPanel({
             
             <div className="flex justify-between items-center">
                 {!visualization ? (
-                    <Button onClick={onVisualize} className="w-full bg-accent hover:bg-accent/90">
-                        <Play className="mr-2 h-4 w-4" /> Visualize
+                    <Button onClick={onVisualize} className="w-full bg-accent hover:bg-accent/90" disabled={isGeneratingFromImage}>
+                        {isGeneratingFromImage ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</> : <><Play className="mr-2 h-4 w-4" /> Visualize</>}
                     </Button>
                 ) : (
                     <div className="flex justify-around w-full">
@@ -193,10 +211,16 @@ export function ControlsPanel({
         )}
         
         <div className="flex-grow"></div>
-        
-        <Button variant="destructive" onClick={clearGraph} className="w-full">
-            <Trash2 className="mr-2 h-4 w-4" /> Clear Graph
-        </Button>
+
+        <div className="space-y-2">
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+            <Button variant="outline" onClick={handleImageImportClick} className="w-full" disabled={isGeneratingFromImage}>
+                <ImageIcon className="mr-2 h-4 w-4" /> Import from Image
+            </Button>
+            <Button variant="destructive" onClick={clearGraph} className="w-full" disabled={isGeneratingFromImage}>
+                <Trash2 className="mr-2 h-4 w-4" /> Clear Graph
+            </Button>
+        </div>
       </div>
     </TooltipProvider>
   );

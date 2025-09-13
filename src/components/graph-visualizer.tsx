@@ -7,6 +7,7 @@ import { ControlsPanel } from './controls-panel';
 import { PropertiesPanel } from './properties-panel';
 import { runAlgorithm } from '@/lib/graph-algorithms';
 import { useToast } from "@/hooks/use-toast";
+import { detectGraphFromImage } from '@/ai/flows/detect-graph-flow';
 
 const DEFAULT_NODE_COLOR = '#3F51B5';
 const DEFAULT_EDGE_COLOR = '#6b7280';
@@ -29,6 +30,9 @@ export function GraphVisualizer() {
   const [visualization, setVisualization] = useState<{ steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null>(null);
   const [visualizationOutput, setVisualizationOutput] = useState<any>(null);
   
+  const [isGeneratingFromImage, setIsGeneratingFromImage] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
+
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const clearSelection = () => {
@@ -58,7 +62,7 @@ export function GraphVisualizer() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [visualization?.isPlaying, visualization?.currentStep]);
+  }, [visualization?.isPlaying, visualization?.currentStep, visualization?.speed, visualization?.steps.length]);
 
   useEffect(() => {
     if (visualization) {
@@ -83,7 +87,7 @@ export function GraphVisualizer() {
         });
       }
     }
-  }, [visualization?.currentStep, visualization?.steps]);
+  }, [visualization]);
 
 
   const handleCanvasClick = (pos: { x: number, y: number }) => {
@@ -196,6 +200,74 @@ export function GraphVisualizer() {
     setEndNodeId(null);
   };
 
+  const handleImageUpload = async (file: File) => {
+    setIsGeneratingFromImage(true);
+    clearGraph();
+    
+    toast({
+      title: 'Processing Image',
+      description: 'The AI is analyzing your image to detect the graph. This may take a moment.',
+    });
+
+    try {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const imageDataUri = reader.result as string;
+        const result = await detectGraphFromImage({ photoDataUri: imageDataUri });
+
+        if (!canvasRef.current) {
+            throw new Error("Canvas dimensions are not available.");
+        }
+
+        const { width, height } = canvasRef.current.getBoundingClientRect();
+
+        const newNodes = result.nodes.map(n => ({
+            ...n,
+            id: crypto.randomUUID(),
+            x: n.x * width, // Scale to canvas size
+            y: n.y * height,
+            color: DEFAULT_NODE_COLOR,
+            state: 'default' as const,
+        }));
+        
+        const nodeLabelToId = new Map(newNodes.map(n => [n.label, n.id]));
+
+        const newEdges = result.edges.map(e => {
+            const sourceId = nodeLabelToId.get(e.source);
+            const targetId = nodeLabelToId.get(e.target);
+            if (!sourceId || !targetId) return null;
+            return {
+                ...e,
+                id: crypto.randomUUID(),
+                source: sourceId,
+                target: targetId,
+                color: DEFAULT_EDGE_COLOR,
+                state: 'default' as const,
+            };
+        }).filter((e): e is Edge => e !== null);
+
+        setNodes(newNodes);
+        setEdges(newEdges);
+
+        toast({
+            title: 'Graph Generated',
+            description: 'The graph has been successfully plotted from your image.',
+        });
+      };
+      reader.readAsDataURL(file);
+
+    } catch (error) {
+      console.error("Error detecting graph from image:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Image Processing Failed',
+        description: 'Could not detect a valid graph from the uploaded image. Please try another image.',
+      });
+    } finally {
+      setIsGeneratingFromImage(false);
+    }
+  };
+
   const selectedElement = selectedNodeId ? nodes.find(n => n.id === selectedNodeId) : edges.find(e => e.id === selectedEdgeId);
 
   return (
@@ -215,8 +287,10 @@ export function GraphVisualizer() {
         onControl={handleVisualizationControl}
         clearGraph={clearGraph}
         visualizationOutput={visualizationOutput}
+        onImageUpload={handleImageUpload}
+        isGeneratingFromImage={isGeneratingFromImage}
       />
-      <div className="flex-1 relative" aria-label="Graph Canvas Area">
+      <div className="flex-1 relative" aria-label="Graph Canvas Area" ref={canvasRef}>
         <GraphCanvas
           nodes={nodes}
           edges={edges}
