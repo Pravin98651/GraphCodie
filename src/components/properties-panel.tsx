@@ -42,11 +42,6 @@ export function PropertiesPanel({ selectedElement, onUpdateNode, onUpdateEdge, o
                     <Label htmlFor="label">Label</Label>
                     <Input id="label" value={selectedElement.label} onChange={e => isElementNode ? onUpdateNode({ label: e.target.value }) : onUpdateEdge({ label: e.target.value })} />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="color">Color</Label>
-                    <Input id="color" type="color" value={selectedElement.color} onChange={e => isElementNode ? onUpdateNode({ color: e.target.value }) : onUpdateEdge({ color: e.target.value })} />
-                </div>
-                
                 {!isElementNode && (
                     <>
                         <div className="space-y-2">

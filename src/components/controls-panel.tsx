@@ -1,15 +1,14 @@
 "use client";
 
-import { MousePointer, Plus, Minus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2, FileJson } from 'lucide-react';
+import { MousePointer, Plus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2 } from 'lucide-react';
 import { Button } from './ui/button';
-import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from './ui/tooltip';
 import type { Node, VisualizationStep } from '@/types/graph';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Slider } from './ui/slider';
-import { Textarea } from './ui/textarea';
+import { OutputPanel } from './output-panel';
 
 interface ControlsPanelProps {
   tool: 'select' | 'addNode' | 'addEdge';
@@ -23,7 +22,7 @@ interface ControlsPanelProps {
   visualization: { steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null;
   onControl: (action: 'play' | 'pause' | 'next' | 'reset') => void;
   clearGraph: () => void;
-  visualizationOutput: string;
+  visualizationOutput: any;
 }
 
 export function ControlsPanel({
@@ -35,7 +34,7 @@ export function ControlsPanel({
   
   return (
     <TooltipProvider>
-      <div className="w-72 bg-card border-r flex flex-col p-4 space-y-4">
+      <div className="w-80 bg-card border-r flex flex-col p-4 space-y-4 overflow-y-auto">
         <h2 className="text-xl font-bold text-center">GraphiCode</h2>
         
         <Card>
@@ -172,18 +171,7 @@ export function ControlsPanel({
         </Card>
 
         {visualizationOutput && (
-          <Card>
-            <CardHeader className="p-4">
-              <CardTitle className="text-base flex items-center gap-2"><FileJson className="h-4 w-4" /> Output</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-              <Textarea
-                readOnly
-                value={visualizationOutput}
-                className="text-xs font-mono h-32 resize-none"
-              />
-            </CardContent>
-          </Card>
+          <OutputPanel algorithm={algorithm} output={visualizationOutput} />
         )}
         
         <div className="flex-grow"></div>
