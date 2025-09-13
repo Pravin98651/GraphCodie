@@ -18,6 +18,8 @@ interface ControlsPanelProps {
   nodes: Node[];
   startNodeId: string | null;
   setStartNodeId: (id: string | null) => void;
+  endNodeId: string | null;
+  setEndNodeId: (id: string | null) => void;
   onVisualize: () => void;
   visualization: { steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null;
   onControl: (action: 'play' | 'pause' | 'next' | 'reset') => void;
@@ -27,6 +29,7 @@ interface ControlsPanelProps {
 
 export function ControlsPanel({
   tool, setTool, algorithm, setAlgorithm, nodes, startNodeId, setStartNodeId,
+  endNodeId, setEndNodeId,
   onVisualize, visualization, onControl, clearGraph, visualizationOutput
 }: ControlsPanelProps) {
   
@@ -93,6 +96,21 @@ export function ControlsPanel({
                   <Select value={startNodeId || ''} onValueChange={setStartNodeId} disabled={!!visualization}>
                     <SelectTrigger id="start-node">
                       <SelectValue placeholder="Select a start node" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {nodes.map(node => (
+                        <SelectItem key={node.id} value={node.id}>{node.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {['dijkstra'].includes(algorithm) && (
+                <div>
+                  <Label htmlFor="end-node">End Node</Label>
+                  <Select value={endNodeId || ''} onValueChange={setEndNodeId} disabled={!!visualization}>
+                    <SelectTrigger id="end-node">
+                      <SelectValue placeholder="Select an end node" />
                     </SelectTrigger>
                     <SelectContent>
                       {nodes.map(node => (

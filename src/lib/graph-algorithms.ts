@@ -98,7 +98,7 @@ function runBFS(nodes: Node[], edges: Edge[], startNodeId: string): AlgorithmOut
 }
 
 // 3. Dijkstra's Algorithm
-function runDijkstra(nodes: Node[], edges: Edge[], startNodeId: string): AlgorithmOutput {
+function runDijkstra(nodes: Node[], edges: Edge[], startNodeId: string, endNodeId: string | null): AlgorithmOutput {
     const steps: VisualizationStep[] = [];
     const nodeStates: NodeStates = {};
     const edgeStates: EdgeStates = {};
@@ -116,15 +116,24 @@ function runDijkstra(nodes: Node[], edges: Edge[], startNodeId: string): Algorit
     
     distances[startNodeId] = 0;
     nodeStates[startNodeId] = { state: 'start' };
+    if(endNodeId) nodeStates[endNodeId] = { state: 'path', color: '#EF4444' }; // Mark end node visually
     pq.push({ id: startNodeId, dist: 0 });
 
     steps.push(createStep(`Starting Dijkstra's from ${getNodeLabel(nodes, startNodeId)}.`, {...nodeStates}, {...edgeStates}));
 
+    let found = false;
     while (pq.length > 0) {
         pq.sort((a, b) => a.dist - b.dist);
         const { id: u } = pq.shift()!;
 
+        if (u === endNodeId) {
+            steps.push(createStep(`Reached end node ${getNodeLabel(nodes, u)}.`, {...nodeStates}, {...edgeStates}));
+            found = true;
+            break;
+        }
+
         nodeStates[u] = { state: 'current' };
+        if (u !== startNodeId) nodeStates[u] = { state: 'current' };
         steps.push(createStep(`Visiting node ${getNodeLabel(nodes, u)}. Distance: ${distances[u]}.`, {...nodeStates}, {...edgeStates}));
         
         const neighbors = edges.filter(e => e.source === u || (e.target === u && !e.directed));
@@ -142,32 +151,55 @@ function runDijkstra(nodes: Node[], edges: Edge[], startNodeId: string): Algorit
                 edgeStates[edge.id] = { state: 'default' };
             }
         }
-        nodeStates[u] = { state: 'visited' };
+        if (u !== startNodeId) nodeStates[u] = { state: 'visited' };
     }
     
-    // Highlight shortest paths
-    Object.keys(prev).forEach(nodeId => {
-        let curr = nodeId;
-        while(prev[curr]) {
-            const p = prev[curr]!;
-            const edge = edges.find(e => (e.source === p && e.target === curr) || (e.target === p && e.source === curr));
-            if(edge) edgeStates[edge.id] = { state: 'path' };
-            curr = p;
-        }
-    });
+    if (endNodeId) {
+      if (!found || distances[endNodeId] === Infinity) {
+          steps.push(createStep(`End node ${getNodeLabel(nodes, endNodeId)} is not reachable.`, {...nodeStates}, {...edgeStates}));
+          return { steps, output: { path: [], totalDistance: Infinity } };
+      }
 
-    steps.push(createStep("Dijkstra's complete.", {...nodeStates}, {...edgeStates}));
-    
-    const outputDistances: Record<string, number> = {};
-    Object.keys(distances).forEach(id => {
-        outputDistances[getNodeLabel(nodes, id)] = distances[id];
-    });
+      // Highlight shortest path to end node
+      const path: string[] = [];
+      let current = endNodeId;
+      while(current) {
+          path.unshift(getNodeLabel(nodes, current));
+          const p = prev[current];
+          if(p) {
+              const edge = edges.find(e => (e.source === p && e.target === current) || (e.target === p && e.source === current));
+              if(edge) edgeStates[edge.id] = { state: 'path' };
+              nodeStates[current] = { state: 'path' };
+          }
+          current = p!;
+      }
+      nodeStates[startNodeId] = { state: 'start' };
+      steps.push(createStep("Shortest path found.", {...nodeStates}, {...edgeStates}));
+      return { steps, output: { path, totalDistance: distances[endNodeId] }};
+    } else {
+        // Original behavior: highlight all paths
+        Object.keys(prev).forEach(nodeId => {
+            let curr = nodeId;
+            while(prev[curr]) {
+                const p = prev[curr]!;
+                const edge = edges.find(e => (e.source === p && e.target === curr) || (e.target === p && e.source === curr));
+                if(edge) edgeStates[edge.id] = { state: 'path' };
+                curr = p;
+            }
+        });
 
-    return { steps, output: { distances: outputDistances } };
+        steps.push(createStep("Dijkstra's complete.", {...nodeStates}, {...edgeStates}));
+        
+        const outputDistances: Record<string, number> = {};
+        Object.keys(distances).forEach(id => {
+            outputDistances[getNodeLabel(nodes, id)] = distances[id];
+        });
+        return { steps, output: { distances: outputDistances } };
+    }
 }
 
 // 4. Kruskal's Algorithm
-function runKruskal(nodes: Node[], edges: Edge[], startNodeId: string): AlgorithmOutput {
+function runKruskal(nodes: Node[], edges: Edge[], startNodeId: string | null): AlgorithmOutput {
     const steps: VisualizationStep[] = [];
     const nodeStates: NodeStates = {};
     const edgeStates: EdgeStates = {};
@@ -279,7 +311,8 @@ export function runAlgorithm(
     algorithm: string,
     nodes: Node[],
     edges: Edge[],
-    startNodeId: string | null
+    startNodeId: string | null,
+    endNodeId: string | null,
 ): AlgorithmOutput {
     if (nodes.length === 0) return { steps: [{ description: 'Add nodes to the graph to begin.', nodes: {}, edges: {} }], output: {} };
 
@@ -292,7 +325,7 @@ export function runAlgorithm(
         case 'bfs':
             return runBFS(nodes, edges, effectiveStartNode);
         case 'dijkstra':
-            return runDijkstra(nodes, edges, effectiveStartNode);
+            return runDijkstra(nodes, edges, effectiveStartNode, endNodeId);
         case 'kruskal':
             return runKruskal(nodes, edges, effectiveStartNode);
         case 'prim':

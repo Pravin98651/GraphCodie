@@ -29,6 +29,27 @@ export function OutputPanel({ algorithm, output }: OutputPanelProps) {
           </div>
         );
       case 'dijkstra':
+        if (output.path) {
+          return (
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground flex-wrap mb-2">
+                <Route className="h-5 w-5 mr-2 text-accent" />
+                <p className="font-bold">Shortest Path:</p>
+                {output.path.map((node: string, index: number) => (
+                  <span key={index} className="flex items-center gap-2">
+                    <span className="bg-primary text-primary-foreground rounded-md px-2 py-1">{node}</span>
+                    {index < output.path.length - 1 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
+                  </span>
+                ))}
+              </div>
+               <div className="mt-4 font-bold text-sm flex items-center justify-end gap-2 text-foreground">
+                  <Sigma className="h-4 w-4" />
+                  Total Distance:
+                  <span className="font-mono bg-secondary text-secondary-foreground rounded px-2 py-1">{output.totalDistance === Infinity ? '∞' : output.totalDistance}</span>
+               </div>
+            </div>
+          );
+        }
         return (
           <>
             <p className="font-semibold text-sm mb-2 text-foreground flex items-center gap-2"><Route className="h-5 w-5 text-accent" /> Shortest Distances:</p>

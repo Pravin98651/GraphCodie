@@ -24,6 +24,7 @@ export function GraphVisualizer() {
 
   const [algorithm, setAlgorithm] = useState<string>('dfs');
   const [startNodeId, setStartNodeId] = useState<string | null>(null);
+  const [endNodeId, setEndNodeId] = useState<string | null>(null);
 
   const [visualization, setVisualization] = useState<{ steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null>(null);
   const [visualizationOutput, setVisualizationOutput] = useState<any>(null);
@@ -57,7 +58,7 @@ export function GraphVisualizer() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [visualization?.isPlaying, visualization?.currentStep, visualization?.steps.length, visualization?.speed]);
+  }, [visualization?.isPlaying, visualization?.currentStep]);
 
   useEffect(() => {
     if (visualization) {
@@ -159,8 +160,12 @@ export function GraphVisualizer() {
        toast({ title: "Start Node Required", description: "Please select a starting node for this algorithm.", variant: "destructive" });
        return;
     }
+    if (algorithm === 'dijkstra' && !endNodeId) {
+       toast({ title: "End Node Required", description: "Please select an end node for Dijkstra's algorithm.", variant: "destructive" });
+       return;
+    }
     resetGraphState();
-    const { steps, output } = runAlgorithm(algorithm, nodes, edges, startNodeId);
+    const { steps, output } = runAlgorithm(algorithm, nodes, edges, startNodeId, endNodeId);
     setVisualization({ steps, currentStep: 0, isPlaying: true, speed: 1 });
     setVisualizationOutput(output);
     clearSelection();
@@ -181,6 +186,16 @@ export function GraphVisualizer() {
     }
   };
 
+  const clearGraph = () => {
+    setNodes([]);
+    setEdges([]);
+    clearSelection();
+    setVisualization(null);
+    setVisualizationOutput(null);
+    setStartNodeId(null);
+    setEndNodeId(null);
+  };
+
   const selectedElement = selectedNodeId ? nodes.find(n => n.id === selectedNodeId) : edges.find(e => e.id === selectedEdgeId);
 
   return (
@@ -193,10 +208,12 @@ export function GraphVisualizer() {
         nodes={nodes}
         startNodeId={startNodeId}
         setStartNodeId={setStartNodeId}
+        endNodeId={endNodeId}
+        setEndNodeId={setEndNodeId}
         onVisualize={handleVisualizationStart}
         visualization={visualization}
         onControl={handleVisualizationControl}
-        clearGraph={() => { setNodes([]); setEdges([]); clearSelection(); setVisualization(null); setVisualizationOutput(null); }}
+        clearGraph={clearGraph}
         visualizationOutput={visualizationOutput}
       />
       <div className="flex-1 relative" aria-label="Graph Canvas Area">
