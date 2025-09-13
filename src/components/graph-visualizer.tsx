@@ -82,7 +82,7 @@ export function GraphVisualizer() {
         });
       }
     }
-  }, [visualization, visualization?.currentStep]);
+  }, [visualization?.currentStep, visualization?.steps]);
 
 
   const handleCanvasClick = (pos: { x: number, y: number }) => {
@@ -213,12 +213,14 @@ export function GraphVisualizer() {
           setAddEdgeState={setAddEdgeState}
         />
       </div>
-      <PropertiesPanel
-        selectedElement={selectedElement}
-        onUpdateNode={updateSelectedNode}
-        onUpdateEdge={updateSelectedEdge}
-        onDelete={deleteSelected}
-      />
+      {selectedElement && (
+        <PropertiesPanel
+          selectedElement={selectedElement}
+          onUpdateNode={updateSelectedNode}
+          onUpdateEdge={updateSelectedEdge}
+          onDelete={deleteSelected}
+        />
+      )}
     </div>
   );
 }

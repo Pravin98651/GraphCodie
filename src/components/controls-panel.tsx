@@ -34,7 +34,7 @@ export function ControlsPanel({
   
   return (
     <TooltipProvider>
-      <div className="w-80 bg-card border-r flex flex-col p-4 space-y-4 overflow-y-auto">
+      <div className="w-72 bg-card border-r flex flex-col p-4 space-y-4 overflow-y-auto">
         <h2 className="text-xl font-bold text-center">GraphiCode</h2>
         
         <Card>

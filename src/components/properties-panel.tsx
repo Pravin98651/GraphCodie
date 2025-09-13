@@ -19,19 +19,13 @@ const isNode = (element: Node | Edge): element is Node => 'x' in element && 'y' 
 
 export function PropertiesPanel({ selectedElement, onUpdateNode, onUpdateEdge, onDelete }: PropertiesPanelProps) {
   if (!selectedElement) {
-    return (
-      <div className="w-72 bg-card border-l p-4">
-        <div className="text-center text-muted-foreground mt-8">
-            <p>Select a node or edge to see its properties.</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   const isElementNode = isNode(selectedElement);
 
   return (
-    <div className="w-72 bg-card border-l p-4">
+    <div className="w-64 bg-card border-l p-4">
         <Card>
             <CardHeader>
                 <CardTitle>Properties</CardTitle>
