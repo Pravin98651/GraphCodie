@@ -57,30 +57,33 @@ export function GraphVisualizer() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [visualization?.isPlaying, visualization?.speed]);
+  }, [visualization?.isPlaying, visualization?.currentStep, visualization?.steps.length, visualization?.speed]);
 
   useEffect(() => {
     if (visualization) {
       const step = visualization.steps[visualization.currentStep];
       if (step) {
-        const newNodes = [...nodes];
-        const newEdges = [...edges];
-
-        Object.entries(step.nodes).forEach(([id, props]) => {
-          const nodeIndex = newNodes.findIndex(n => n.id === id);
-          if(nodeIndex !== -1) newNodes[nodeIndex] = { ...newNodes[nodeIndex], ...props };
+        setNodes(currentNodes => {
+            const newNodes = [...currentNodes];
+            Object.entries(step.nodes).forEach(([id, props]) => {
+              const nodeIndex = newNodes.findIndex(n => n.id === id);
+              if(nodeIndex !== -1) newNodes[nodeIndex] = { ...newNodes[nodeIndex], ...props };
+            });
+            return newNodes;
         });
 
-        Object.entries(step.edges).forEach(([id, props]) => {
-          const edgeIndex = newEdges.findIndex(e => e.id === id);
-          if(edgeIndex !== -1) newEdges[edgeIndex] = { ...newEdges[edgeIndex], ...props };
+        setEdges(currentEdges => {
+            const newEdges = [...currentEdges];
+            Object.entries(step.edges).forEach(([id, props]) => {
+              const edgeIndex = newEdges.findIndex(e => e.id === id);
+              if(edgeIndex !== -1) newEdges[edgeIndex] = { ...newEdges[edgeIndex], ...props };
+            });
+            return newEdges;
         });
-        
-        setNodes(newNodes);
-        setEdges(newEdges);
       }
     }
-  }, [visualization, visualization?.currentStep, nodes, edges]);
+  }, [visualization, visualization?.currentStep]);
+
 
   const handleCanvasClick = (pos: { x: number, y: number }) => {
     if (tool === 'addNode') {
