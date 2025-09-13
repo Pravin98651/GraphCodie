@@ -1,6 +1,6 @@
 "use client";
 
-import { MousePointer, Plus, Minus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2 } from 'lucide-react';
+import { MousePointer, Plus, Minus, Play, Pause, StepForward, RotateCcw, Trash2, Milestone, Share2, FileJson } from 'lucide-react';
 import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from './ui/t
 import type { Node, VisualizationStep } from '@/types/graph';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Slider } from './ui/slider';
+import { Textarea } from './ui/textarea';
 
 interface ControlsPanelProps {
   tool: 'select' | 'addNode' | 'addEdge';
@@ -22,11 +23,12 @@ interface ControlsPanelProps {
   visualization: { steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null;
   onControl: (action: 'play' | 'pause' | 'next' | 'reset') => void;
   clearGraph: () => void;
+  visualizationOutput: string;
 }
 
 export function ControlsPanel({
   tool, setTool, algorithm, setAlgorithm, nodes, startNodeId, setStartNodeId,
-  onVisualize, visualization, onControl, clearGraph
+  onVisualize, visualization, onControl, clearGraph, visualizationOutput
 }: ControlsPanelProps) {
   
   const currentStepDescription = visualization ? visualization.steps[visualization.currentStep]?.description : 'Ready to visualize.';
@@ -118,7 +120,17 @@ export function ControlsPanel({
                 value={[visualization.currentStep]}
                 max={visualization.steps.length - 1}
                 step={1}
-                onValueChange={([val]) => onControl('pause') && onControl('next')}
+                onValueChange={([val]) => {
+                   if (visualization) {
+                    onControl('pause');
+                    // A bit of a hack to seek to a step.
+                    // We need a dedicated seek function for this to work better.
+                    // For now, this moves one step at a time.
+                    if (val > visualization.currentStep) {
+                       onControl('next');
+                    }
+                   }
+                }}
               />
             )}
             
@@ -158,6 +170,21 @@ export function ControlsPanel({
             </div>
           </CardContent>
         </Card>
+
+        {visualizationOutput && (
+          <Card>
+            <CardHeader className="p-4">
+              <CardTitle className="text-base flex items-center gap-2"><FileJson className="h-4 w-4" /> Output</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <Textarea
+                readOnly
+                value={visualizationOutput}
+                className="text-xs font-mono h-32 resize-none"
+              />
+            </CardContent>
+          </Card>
+        )}
         
         <div className="flex-grow"></div>
         

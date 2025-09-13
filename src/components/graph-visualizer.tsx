@@ -26,6 +26,7 @@ export function GraphVisualizer() {
   const [startNodeId, setStartNodeId] = useState<string | null>(null);
 
   const [visualization, setVisualization] = useState<{ steps: VisualizationStep[]; currentStep: number; isPlaying: boolean; speed: number; } | null>(null);
+  const [visualizationOutput, setVisualizationOutput] = useState('');
   
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -49,7 +50,7 @@ export function GraphVisualizer() {
           }
           return { ...v, currentStep: v.currentStep + 1 };
         });
-      }, 1000 / visualization.speed);
+      }, 1000 / (visualization.speed || 1));
     } else if (visualization?.isPlaying === false && intervalRef.current) {
       clearInterval(intervalRef.current);
     }
@@ -156,8 +157,9 @@ export function GraphVisualizer() {
        return;
     }
     resetGraphState();
-    const steps = runAlgorithm(algorithm, nodes, edges, startNodeId);
+    const { steps, output } = runAlgorithm(algorithm, nodes, edges, startNodeId);
     setVisualization({ steps, currentStep: 0, isPlaying: true, speed: 1 });
+    setVisualizationOutput(JSON.stringify(output, null, 2));
     clearSelection();
   };
   
@@ -171,8 +173,8 @@ export function GraphVisualizer() {
     }
     if (action === 'reset') {
       setVisualization(null);
+      setVisualizationOutput('');
       resetGraphState();
-      setStartNodeId(null);
     }
   };
 
@@ -191,7 +193,8 @@ export function GraphVisualizer() {
         onVisualize={handleVisualizationStart}
         visualization={visualization}
         onControl={handleVisualizationControl}
-        clearGraph={() => { setNodes([]); setEdges([]); clearSelection(); setVisualization(null); }}
+        clearGraph={() => { setNodes([]); setEdges([]); clearSelection(); setVisualization(null); setVisualizationOutput(''); }}
+        visualizationOutput={visualizationOutput}
       />
       <div className="flex-1 relative" aria-label="Graph Canvas Area">
         <GraphCanvas
